@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="api-bridge.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(rgba(15, 23, 42, 0.85), rgba(2, 6, 23, 0.92)),
+                  url('https://i.postimg.cc/Gh5q8WXG/Gemini-Generated-Image-4c2897163e56693b.jpg') center/cover no-repeat fixed;
+      color: #1e293b;
+      min-height: 100vh;
+      padding: 20px 16px;
+    }
+
+    .panel-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      background: linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.95)),
+                  url('https://i.postimg.cc/Gh5q8WXG/Gemini-Generated-Image-4c2897163e56693b.jpg') center/cover no-repeat;
+      border-radius: 16px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+      border-top: 6px solid #0284c7;
+      padding: 26px 28px 18px 28px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    .top-title { font-size: 22px; font-weight: 900; color: #0f172a; }
+    .top-sub { font-size: 12px; font-weight: 700; color: #0284c7; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 2px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .btn-top {
+      border: none; border-radius: 8px; padding: 10px 15px; font-size: 13px;
+      font-weight: 800; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-report { background: #0f172a; color: #fbbf24; }
+    .btn-report:hover { background: #1e293b; }
+    .btn-refresh { background: #f59e0b; color: #0f172a; }
+    .btn-refresh:hover { background: #d97706; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0284c7;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 22px; font-weight: 900; color: #0f172a; margin-top: 4px; }
+
+    .layout-grid { display: flex; gap: 24px; align-items: flex-start; }
+    .col-left { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+    .col-right { flex: 1.35; display: flex; flex-direction: column; gap: 18px; }
+
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    }
+    .card-title {
+      font-size: 14px; font-weight: 900; color: #0f172a; text-transform: uppercase;
+      letter-spacing: 0.8px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    label { display: block; font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    input[type="text"], input[type="date"], input[type="month"], select {
+      width: 100%; padding: 13px 14px; font-size: 16px; border: 2px solid #cbd5e1;
+      border-radius: 8px; background: #ffffff; color: #0f172a; font-weight: 700;
+    }
+    input[type="text"] { text-transform: uppercase; }
+    input:focus, select:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+
+    .btn-register {
+      width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 8px;
+      background: #0284c7; color: #ffffff; font-size: 15px; font-weight: 900;
+      letter-spacing: 0.8px; cursor: pointer; transition: 0.2s;
+    }
+    .btn-register:hover { background: #0369a1; }
+
+    #statusMsg { font-size: 13px; font-weight: 800; text-align: center; min-height: 20px; margin-top: 8px; }
+
+    /* MINI LIVE TV PREVIEW */
+    .mini-tv-wrapper { background: #001e3d; border-radius: 10px; padding: 14px; border: 3px solid #1e293b; text-align: center; }
+    .mini-tv-header { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+    .mini-tv-name { font-size: 24px; font-weight: 900; color: #ffffff; text-transform: uppercase; }
+    .mini-tv-room { margin-top: 8px; background: rgba(255,255,255,0.08); border-radius: 6px; padding: 6px; display: none; }
+    .mini-tv-room-num { font-size: 20px; font-weight: 900; color: #fbbf24; }
+
+    /* QUEUE LIST */
+    .queue-list { display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+    .queue-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid #0284c7;
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .queue-item.warn { border-left-color: #f59e0b; background: #fffbeb; }
+    .queue-item.danger { border-left-color: #ef4444; background: #fef2f2; }
+
+    .q-no { font-size: 20px; font-weight: 900; color: #0f172a; }
+    .q-meta { font-size: 12px; font-weight: 600; color: #64748b; margin-top: 2px; }
+    .q-timer {
+      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px;
+      font-weight: 900; background: #dcfce7; color: #166534; margin-left: 6px;
+    }
+    .queue-item.warn .q-timer { background: #fef3c7; color: #92400e; }
+    .queue-item.danger .q-timer { background: #fee2e2; color: #991b1b; }
+
+    .q-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-call-q {
+      background: #10b981; color: #ffffff; border: none; border-radius: 8px;
+      padding: 10px 18px; font-size: 14px; font-weight: 900; cursor: pointer;
+    }
+    .btn-call-q:hover { background: #059669; }
+    .btn-del-q {
+      background: transparent; color: #ef4444; border: 1px solid #fca5a5;
+      border-radius: 8px; padding: 9px 11px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .btn-del-q:hover { background: #ef4444; color: #ffffff; }
+
+    /* CALLED HISTORY */
+    .called-list { display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto; padding-right: 4px; }
+    .called-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #10b981;
+      border-radius: 8px; padding: 10px 12px;
+    }
+    .btn-recall-mini {
+      background: #f59e0b; color: #0f172a; border: none; border-radius: 6px;
+      padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .btn-recall-mini:hover { background: #d97706; }
+
+    /* MODAL LAPORAN & EXPORT */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.82);
+      z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-box {
+      background: #ffffff; border-radius: 16px; width: 100%; max-width: 960px;
+      max-height: 92vh; overflow-y: auto; padding: 24px; border-top: 6px solid #0284c7;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.5);
+    }
+    .filter-row {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 16px;
+    }
+    .filter-field { flex: 1; min-width: 150px; }
+    .filter-field input, .filter-field select { padding: 9px 10px; font-size: 14px; }
+
+    .bpf-table-wrap { overflow-x: auto; margin-bottom: 16px; border-radius: 8px; border: 1px solid #cbd5e1; }
+    table.bpf-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+    table.bpf-table th { background: #2563eb; color: #ffffff; padding: 10px 8px; font-weight: 800; border: 1px solid #1d4ed8; }
+    table.bpf-table td { padding: 10px 8px; font-weight: 800; color: #0f172a; border: 1px solid #cbd5e1; background: #ffffff; }
+
+    .badge-ya { background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 999px; font-weight: 900; }
+    .badge-tidak { background: #fee2e2; color: #991b1b; padding: 3px 10px; border-radius: 999px; font-weight: 900; }
+
+    .export-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .btn-exp { border: none; border-radius: 8px; padding: 11px 16px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .btn-copy { background: #10b981; color: #ffffff; }
+    .btn-csv { background: #2563eb; color: #ffffff; }
+    .btn-sheet { background: #0f172a; color: #fbbf24; }
+
+    .watermark-footer { text-align: center; margin-top: 22px; font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: 1px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+
+    @media (max-width: 820px) { .layout-grid { flex-direction: column; } }
+  </style>
+</head>
+<body>
+
+  <div class="panel-shell">
+    <div class="top-bar">
+      <div>
+        <div class="top-title">💊 Panel Kawalan Farmasi</div>
+        <div class="top-sub">Klinik Kesihatan Berek • Daftar Preskripsi, Panggilan & Masa Menunggu</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-top btn-report" onclick="bukaLaporan()">📊 Laporan/Statistik</button>
+        <button class="btn-top btn-refresh" onclick="hantarRefreshTV()">🔄 Refresh TV</button>
+      </div>
+    </div>
+
+    <!-- RINGKASAN KPI HARI INI -->
+    <div class="kpi-strip">
+      <div class="kpi-box">
+        <div class="kpi-label">Dalam Giliran (Queue)</div>
+        <div id="kpi-queue" class="kpi-val" style="color:#0284c7;">0</div>
+      </div>
+      <div class="kpi-box" style="border-left-color:#10b981;">
+        <div class="kpi-label">Selesai Dipanggil (Hari Ini)</div>
+        <div id="kpi-called" class="kpi-val">0</div>
+      </div>
+      <div class="kpi-box" style="border-left-color:#f59e0b;">
+        <div class="kpi-label">Purata Menunggu Hari Ini</div>
+        <div id="kpi-avg" class="kpi-val">0.00 min</div>
+      </div>
+      <div class="kpi-box" style="border-left-color:#0f172a;">
+        <div class="kpi-label">Bekalan < 30 Minit (Sasaran 95%)</div>
+        <div id="kpi-pct" class="kpi-val">-</div>
+      </div>
+    </div>
+
+    <div class="layout-grid">
+      <!-- LAJUR KIRI: DAFTAR NOMBOR & PREVIEW -->
+      <div class="col-left">
+        <div class="card">
+          <div class="card-title">1. Daftar Nombor Giliran (Mula Masa)</div>
+          <label for="regNoInput">No. Giliran Pesakit:</label>
+          <input type="text" id="regNoInput" placeholder="Cth: 9061 / A1012" autofocus onkeypress="if(event.key==='Enter') daftarNombor()">
+          <button id="btnReg" class="btn-register" onclick="daftarNombor()">➕ DAFTAR & REKOD MASA MULA</button>
+          <div id="statusMsg"></div>
+          <p style="font-size:11.5px; color:#64748b; margin-top:8px; line-height:1.4;">
+            * Masa mula akan direkod automatik sebaik nombor didaftarkan. Klik <strong>PANGGIL</strong> pada senarai menunggu apabila ubat sedia untuk diserahkan.
+          </p>
+        </div>
+
+        <div class="mini-tv-wrapper">
+          <div class="mini-tv-header">Live Preview Skrin TV Luar</div>
+          <div id="mini-tv-name" class="mini-tv-name">Sila Tunggu Panggilan</div>
+          <div id="mini-tv-room-box" class="mini-tv-room">
+            <div style="font-size:11px; color:#cbd5e1; font-weight:700;">SILA KE</div>
+            <div id="mini-tv-room-num" class="mini-tv-room-num">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAJUR KANAN: QUEUE MENUNGGU & SEJARAH -->
+      <div class="col-right">
+        <div class="card">
+          <div class="card-title">
+            <span>2. Senarai Menunggu Farmasi (Queue)</span>
+            <span id="queue-count-badge" style="font-size:12px; background:#e0f2fe; color:#0369a1; padding:3px 10px; border-radius:999px;">0 Menunggu</span>
+          </div>
+          <div id="queue-list" class="queue-list">
+            <div style="text-align:center; color:#94a3b8; font-size:13px; padding:24px 0;">Tiada pesakit dalam giliran menunggu.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">3. Baru Dipanggil di Farmasi (Hari Ini)</div>
+          <div id="called-list" class="called-list">
+            <div style="text-align:center; color:#94a3b8; font-size:13px; padding:16px 0;">Belum ada panggilan hari ini.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="watermark-footer">DEVELOPED BY DZULHILMI.KAMARULZAMAN (RPH 14461)</div>
+  </div>
+
+  <!-- MODAL LAPORAN & EXPORT TEMPLATE BPF KELANTAN 2026 -->
+  <div id="report-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <div style="font-size:18px; font-weight:900; color:#0f172a;">📊 Laporan Masa Menunggu Farmasi </div>
+          <div style="font-size:12px; color:#64748b; font-weight:600;">Tapis mengikut Harian, Mingguan (1 minggu), Bulanan, atau Tahunan</div>
+        </div>
+        <span onclick="tutupLaporan()" style="cursor:pointer; font-size:22px; color:#ef4444; font-weight:900;">✖</span>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-field">
+          <label>Jenis Tapisan:</label>
+          <select id="filterType" onchange="tukarInputFilter()">
+            <option value="daily">Harian</option>
+            <option value="weekly" selected>Mingguan (Julat Tarikh)</option>
+            <option value="monthly">Bulanan</option>
+            <option value="yearly">Tahunan</option>
+          </select>
+        </div>
+
+        <div class="filter-field" id="wrapStart">
+          <label id="lblStart">Tarikh Mula:</label>
+          <input type="date" id="filterStartDate">
+        </div>
+
+        <div class="filter-field" id="wrapEnd">
+          <label>Tarikh Akhir:</label>
+          <input type="date" id="filterEndDate">
+        </div>
+
+        <div class="filter-field" id="wrapMonth" style="display:none;">
+          <label>Pilih Bulan:</label>
+          <input type="month" id="filterMonth">
+        </div>
+
+        <div class="filter-field" id="wrapYear" style="display:none;">
+          <label>Pilih Tahun:</label>
+          <select id="filterYear"></select>
+        </div>
+
+        <div>
+          <button class="btn-top btn-report" style="padding:11px 20px;" onclick="janaLaporan()">🔍 Jana Laporan</button>
+        </div>
+      </div>
+
+      <div id="reportLoading" style="display:none; text-align:center; padding:20px; font-weight:800; color:#0284c7;">⏳ Memuatkan data dari Google Sheet...</div>
+
+      <div id="reportResultArea" style="display:none;">
+        <div class="export-bar">
+          <button class="btn-exp btn-copy" onclick="salinBarisBPF()">📋 Salin Baris</button>
+          <button class="btn-exp btn-csv" onclick="exportCsvBPF()">📥 Export Excel (.CSV)</button>
+          <button class="btn-exp btn-sheet" onclick="bukaSheetDatabase()">📂 Buka Google Sheet Database</button>
+        </div>
+
+        <div id="copyFeedback" style="font-size:12px; font-weight:800; color:#10b981; min-height:18px; margin-bottom:8px;"></div>
+
+        <!-- JADUAL RINGKASAN IKUT KOLUM BPF KELANTAN -->
+        <div class="bpf-table-wrap">
+          <table class="bpf-table">
+            <thead>
+              <tr>
+                <th>1-10 minit</th>
+                <th>11-20 minit</th>
+                <th>21-30 minit</th>
+                <th>31-40 minit</th>
+                <th>41-50 minit</th>
+                <th>51-60 minit</th>
+                <th>> 60 minit</th>
+                <th>Purata (Minit)</th>
+                <th>(%) Bekalan < 30 minit</th>
+                <th>Capai Sasaran (95%)</th>
+                <th>Jumlah Rx</th>
+              </tr>
+            </thead>
+            <tbody id="bpfSummaryBody"></tbody>
+          </table>
+        </div>
+
+        <!-- PECAHAN MINGGUAN (MUDAH PILIH 1 MINGGU CANTIK >=95%) -->
+        <div id="weeklyBreakdownSection" style="display:none; margin-top:16px;">
+          <div style="font-size:13px; font-weight:900; color:#0f172a; margin-bottom:8px; text-transform:uppercase;">
+            📅 Pecahan Mingguan Dalam Tempoh Ini (Klik "Pilih Minggu Ini" untuk Export 1 Minggu)
+          </div>
+          <div class="bpf-table-wrap">
+            <table class="bpf-table">
+              <thead>
+                <tr>
+                  <th style="background:#0f172a;">Minggu (Ahad - Sabtu)</th>
+                  <th style="background:#0f172a;">Jumlah Rx</th>
+                  <th style="background:#0f172a;">Purata (Minit)</th>
+                  <th style="background:#0f172a;">(%) < 30 Minit</th>
+                  <th style="background:#0f172a;">Sasaran 95%</th>
+                  <th style="background:#0f172a;">Tindakan</th>
+                </tr>
+              </thead>
+              <tbody id="weeklyBreakdownBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+
+  <script>
+    let currentQueue = [];
+    let currentCalled = [];
+    let pollTimer = null;
+    let lastReportData = null;
+
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function setStatus(msg, color) {
+      let el = document.getElementById('statusMsg');
+      el.style.color = color || '#10b981';
+      el.innerText = msg;
+      if (msg) {
+        setTimeout(() => { if (el.innerText === msg) el.innerText = ''; }, 3500);
+      }
+    }
+
+    function formatBilik(b) {
+      let s = String(b || '').trim().toUpperCase();
+      return s === 'FARMASI' ? 'FARMASI' : 'BILIK ' + s;
+    }
+
+    function daftarNombor() {
+      let inp = document.getElementById('regNoInput');
+      let no = inp.value.trim().toUpperCase();
+      if (!no) { inp.focus(); return; }
+
+      let btn = document.getElementById('btnReg');
+      btn.disabled = true; btn.style.opacity = '0.6';
+      setStatus('Mendaftarkan ' + no + '...', '#f59e0b');
+
+      google.script.run
+        .withSuccessHandler(function() {
+          inp.value = '';
+          inp.focus();
+          btn.disabled = false; btn.style.opacity = '1';
+          setStatus('✅ ' + no + ' dimasukkan ke Queue (Masa Mula direkod).', '#10b981');
+          fetchData();
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false; btn.style.opacity = '1';
+          setStatus('❌ Gagal daftar: ' + err.message, '#ef4444');
+        })
+        .daftarGiliranFarmasi(no);
+    }
+
+    function panggilDariQueue(queueId, no, btnEl) {
+      if (btnEl) { btnEl.disabled = true; btnEl.innerText = 'Memanggil...'; }
+      setStatus('Menghantar panggilan ' + no + ' ke TV...', '#f59e0b');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.status === 'already_called') {
+            setStatus('ℹ️ Nombor ini telah dipanggil oleh staf lain.', '#64748b');
+          } else {
+            setStatus('📢 ' + no + ' dipanggil ke FARMASI (Menunggu: ' + res.waitMins + ' min).', '#10b981');
+          }
+          fetchData();
+        })
+        .withFailureHandler(function() {
+          if (btnEl) { btnEl.disabled = false; btnEl.innerText = '📢 PANGGIL'; }
+          setStatus('❌ Ralat rangkaian. Sila tekan semula.', '#ef4444');
+        })
+        .panggilDariQueueFarmasi(queueId);
+    }
+
+    function padamQueue(queueId, no) {
+      if (!confirm('Buang nombor ' + no + ' daripada senarai menunggu tanpa rekod masa menunggu?')) return;
+      google.script.run
+        .withSuccessHandler(function() {
+          setStatus('🗑️ ' + no + ' dibuang dari queue.', '#64748b');
+          fetchData();
+        })
+        .padamQueueFarmasi(queueId);
+    }
+
+    function panggilSemula(no) {
+      setStatus('Memanggil semula ' + no + '...', '#f59e0b');
+      google.script.run
+        .withSuccessHandler(function() {
+          setStatus('🔁 ' + no + ' berjaya dipanggil semula (rekod masa tidak digandakan).', '#10b981');
+          fetchData();
+        })
+        .withFailureHandler(function() {
+          setStatus('❌ Ralat panggil semula.', '#ef4444');
+        })
+        .setCall(String(Date.now()), no, 'FARMASI', true, '');
+    }
+
+    function hantarRefreshTV() {
+      if (!confirm('Paksa TV pesakit untuk Refresh sekarang?')) return;
+      google.script.run
+        .withSuccessHandler(function() { setStatus('🔄 Arahan Refresh dihantar ke TV.', '#0284c7'); })
+        .triggerRemoteRefreshTV();
+    }
+
+    function renderQueue() {
+      let el = document.getElementById('queue-list');
+      document.getElementById('kpi-queue').innerText = currentQueue.length;
+      document.getElementById('queue-count-badge').innerText = currentQueue.length + ' Menunggu';
+
+      if (currentQueue.length === 0) {
+        el.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:13px; padding:24px 0;">Tiada pesakit dalam giliran menunggu.</div>';
+        return;
+      }
+
+      let now = Date.now();
+      let html = '';
+      currentQueue.forEach(function(item) {
+        let mins = Math.floor(Math.max(0, now - item.daftarMs) / 60000);
+        let secs = Math.floor((Math.max(0, now - item.daftarMs) % 60000) / 1000);
+        let cls = mins >= 25 ? 'danger' : (mins >= 15 ? 'warn' : '');
+        html += `<div class="queue-item ${cls}">
+          <div>
+            <div class="q-no">${item.no} <span class="q-timer">⏱ ${mins}m ${pad2(secs)}s</span></div>
+            <div class="q-meta">Daftar: ${item.daftarStr}</div>
+          </div>
+          <div class="q-actions">
+            <button class="btn-call-q" onclick="panggilDariQueue('${item.id}', '${item.no}', this)">📢 PANGGIL</button>
+            <button class="btn-del-q" title="Batal / Buang" onclick="padamQueue('${item.id}', '${item.no}')">✖</button>
+          </div>
+        </div>`;
+      });
+      el.innerHTML = html;
+    }
+
+    function renderCalledAndKPI() {
+      let el = document.getElementById('called-list');
+      let total = currentCalled.length;
+      document.getElementById('kpi-called').innerText = total;
+
+      if (total === 0) {
+        document.getElementById('kpi-avg').innerText = '0.00 min';
+        document.getElementById('kpi-pct').innerText = '-';
+        el.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:13px; padding:16px 0;">Belum ada panggilan hari ini.</div>';
+        return;
+      }
+
+      let sumWait = 0, under30 = 0;
+      let html = '';
+      currentCalled.forEach(function(c) {
+        let w = Number(c.waitMins || 0);
+        sumWait += w;
+        if (w <= 30) under30++;
+        html += `<div class="called-item">
+          <div>
+            <div style="font-weight:900; color:#0f172a; font-size:15px;">${c.no}
+              <span style="font-size:11px; background:${w <= 30 ? '#dcfce7' : '#fee2e2'}; color:${w <= 30 ? '#166534' : '#991b1b'}; padding:2px 7px; border-radius:4px; margin-left:6px;">${w.toFixed(1)} min</span>
+            </div>
+            <div style="font-size:11.5px; color:#64748b; font-weight:600; margin-top:2px;">Daftar: ${c.daftarStr}  →  Panggil: ${c.panggilStr}</div>
+          </div>
+          <button class="btn-recall-mini" onclick="panggilSemula('${c.no}')">🔁 Panggil Semula</button>
+        </div>`;
+      });
+
+      let avg = (sumWait / total).toFixed(2);
+      let pct = ((under30 / total) * 100).toFixed(2);
+      document.getElementById('kpi-avg').innerText = avg + ' min';
+      let pctEl = document.getElementById('kpi-pct');
+      pctEl.innerText = pct + '%';
+      pctEl.style.color = parseFloat(pct) >= 95 ? '#10b981' : '#ef4444';
+      el.innerHTML = html;
+    }
+
+    function updateUI(data) {
+      if (!data) return;
+      currentQueue = data.farmasiQueue || [];
+      currentCalled = data.farmasiCalledToday || [];
+      renderQueue();
+      renderCalledAndKPI();
+
+      let miniName = document.getElementById('mini-tv-name');
+      let miniBox = document.getElementById('mini-tv-room-box');
+      let miniNum = document.getElementById('mini-tv-room-num');
+      if (data.current) {
+        miniName.innerText = data.current.nama;
+        miniName.style.color = '#10b981';
+        miniNum.innerText = formatBilik(data.current.bilik);
+        miniBox.style.display = 'block';
+      } else {
+        miniName.innerText = 'Sila Tunggu Panggilan';
+        miniName.style.color = '#ffffff';
+        miniBox.style.display = 'none';
+      }
+    }
+
+    function fetchData() {
+      if (pollTimer) clearTimeout(pollTimer);
+      google.script.run
+        .withSuccessHandler(function(data) {
+          updateUI(data);
+          pollTimer = setTimeout(fetchData, 5000);
+        })
+        .withFailureHandler(function() {
+          pollTimer = setTimeout(fetchData, 8000);
+        })
+        .getCallData();
+    }
+
+    // =========================================================================
+    // LAPORAN & EXPORT TEMPLATE BPF KELANTAN 2026
+    // =========================================================================
+    function inisialisasiTarikhFilter() {
+      let now = new Date();
+      let yyyy = now.getFullYear();
+      let mm = pad2(now.getMonth() + 1);
+      let dd = pad2(now.getDate());
+      let todayStr = yyyy + '-' + mm + '-' + dd;
+
+      // Default Mingguan: Ahad minggu ini hingga hari ini
+      let sun = new Date(yyyy, now.getMonth(), now.getDate() - now.getDay());
+      let sunStr = sun.getFullYear() + '-' + pad2(sun.getMonth() + 1) + '-' + pad2(sun.getDate());
+
+      document.getElementById('filterStartDate').value = sunStr;
+      document.getElementById('filterEndDate').value = todayStr;
+      document.getElementById('filterMonth').value = yyyy + '-' + mm;
+
+      let yrSel = document.getElementById('filterYear');
+      yrSel.innerHTML = '';
+      for (let y = yyyy + 1; y >= yyyy - 3; y--) {
+        let opt = document.createElement('option');
+        opt.value = String(y); opt.text = String(y);
+        if (y === yyyy) opt.selected = true;
+        yrSel.appendChild(opt);
+      }
+      tukarInputFilter();
+    }
+
+    function tukarInputFilter() {
+      let t = document.getElementById('filterType').value;
+      document.getElementById('wrapStart').style.display = (t === 'daily' || t === 'weekly') ? 'block' : 'none';
+      document.getElementById('wrapEnd').style.display = (t === 'weekly') ? 'block' : 'none';
+      document.getElementById('wrapMonth').style.display = (t === 'monthly') ? 'block' : 'none';
+      document.getElementById('wrapYear').style.display = (t === 'yearly') ? 'block' : 'none';
+      document.getElementById('lblStart').innerText = (t === 'daily') ? 'Pilih Tarikh:' : 'Tarikh Mula:';
+    }
+
+    function bukaLaporan() {
+      document.getElementById('report-modal').style.display = 'flex';
+      document.getElementById('copyFeedback').innerText = '';
+      janaLaporan();
+    }
+
+    function tutupLaporan() {
+      document.getElementById('report-modal').style.display = 'none';
+    }
+
+    function pilihMingguSpesifik(startStr, endStr) {
+      document.getElementById('filterType').value = 'weekly';
+      tukarInputFilter();
+      document.getElementById('filterStartDate').value = startStr;
+      document.getElementById('filterEndDate').value = endStr;
+      janaLaporan();
+    }
+
+    function janaLaporan() {
+      let t = document.getElementById('filterType').value;
+      let sVal = '', eVal = '';
+      if (t === 'daily') sVal = document.getElementById('filterStartDate').value;
+      else if (t === 'weekly') {
+        sVal = document.getElementById('filterStartDate').value;
+        eVal = document.getElementById('filterEndDate').value;
+      } else if (t === 'monthly') sVal = document.getElementById('filterMonth').value;
+      else if (t === 'yearly') sVal = document.getElementById('filterYear').value;
+
+      document.getElementById('reportLoading').style.display = 'block';
+      document.getElementById('reportResultArea').style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          lastReportData = res;
+          document.getElementById('reportLoading').style.display = 'none';
+          document.getElementById('reportResultArea').style.display = 'block';
+
+          let s = res.summary;
+          let badge = s.capai === 'YA'
+            ? '<span class="badge-ya">YA</span>'
+            : (s.capai === 'TIDAK' ? '<span class="badge-tidak">TIDAK (Isi SIQ)</span>' : '-');
+
+          document.getElementById('bpfSummaryBody').innerHTML = `<tr>
+            <td>${s.b1_10}</td>
+            <td>${s.b11_20}</td>
+            <td>${s.b21_30}</td>
+            <td>${s.b31_40}</td>
+            <td>${s.b41_50}</td>
+            <td>${s.b51_60}</td>
+            <td>${s.b_gt60}</td>
+            <td>${s.avgWait.toFixed(2)}</td>
+            <td>${s.pctUnder30.toFixed(2)}%</td>
+            <td>${badge}</td>
+            <td style="background:#f8fafc; font-size:15px;">${s.total}</td>
+          </tr>`;
+
+          let wbSec = document.getElementById('weeklyBreakdownSection');
+          let wbBody = document.getElementById('weeklyBreakdownBody');
+          if (res.weeklyBreakdown && res.weeklyBreakdown.length > 0 && (t === 'monthly' || t === 'yearly')) {
+            wbSec.style.display = 'block';
+            let wHtml = '';
+            res.weeklyBreakdown.forEach(function(w) {
+              let wb = w.capai === 'YA'
+                ? '<span class="badge-ya">✅ YA (≥95%)</span>'
+                : '<span class="badge-tidak">❌ TIDAK</span>';
+              wHtml += `<tr>
+                <td>${w.start} hingga ${w.end}</td>
+                <td>${w.total}</td>
+                <td>${w.avgWait.toFixed(2)}</td>
+                <td>${w.pctUnder30.toFixed(2)}%</td>
+                <td>${wb}</td>
+                <td><button class="btn-recall-mini" style="background:#0284c7; color:#fff;" onclick="pilihMingguSpesifik('${w.start}','${w.end}')">Pilih Minggu Ini</button></td>
+              </tr>`;
+            });
+            wbBody.innerHTML = wHtml;
+          } else {
+            wbSec.style.display = 'none';
+          }
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('reportLoading').innerText = '❌ Gagal menjana laporan: ' + err.message;
+        })
+        .getLaporanFarmasi(t, sVal, eVal);
+    }
+
+    function salinBarisBPF() {
+      if (!lastReportData) return;
+      let s = lastReportData.summary;
+      let tsv = [
+        s.b1_10, s.b11_20, s.b21_30, s.b31_40, s.b41_50, s.b51_60, s.b_gt60,
+        s.avgWait.toFixed(2),
+        s.pctUnder30.toFixed(2) + '%',
+        s.capai,
+        s.total
+      ].join('\t');
+
+      let ta = document.createElement('textarea');
+      ta.value = tsv;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+
+      document.getElementById('copyFeedback').innerText = '✅ Berjaya disalin! Klik sel "1-10 minit" dalam Google Sheet BPF dan tekan Paste (Ctrl+V).';
+    }
+
+    function exportCsvBPF() {
+      if (!lastReportData) return;
+      let s = lastReportData.summary;
+      let t = document.getElementById('filterType').value;
+      let labelTempoh = (t === 'weekly')
+        ? document.getElementById('filterStartDate').value + '_hingga_' + document.getElementById('filterEndDate').value
+        : (t === 'daily' ? document.getElementById('filterStartDate').value
+          : (t === 'monthly' ? document.getElementById('filterMonth').value : document.getElementById('filterYear').value));
+
+      let rows = [
+        ['LAPORAN MASA MENUNGGU FARMASI - KLINIK KESIHATAN BEREK'],
+        ['Tempoh', labelTempoh],
+        [],
+        ['1-10 minit', '11-20 minit', '21-30 minit', '31-40 minit', '41-50 minit', '51-60 minit', '> 60 minit', 'Purata Masa Menunggu (Minit)', '(%) Bekalan < 30 minit', 'Capai Sasaran (Ya/Tidak)', 'Jumlah Rx'],
+        [s.b1_10, s.b11_20, s.b21_30, s.b31_40, s.b41_50, s.b51_60, s.b_gt60, s.avgWait.toFixed(2), s.pctUnder30.toFixed(2) + '%', s.capai, s.total],
+        [],
+        ['LOG TERPERINCI PRESKRIPSI'],
+        ['Tarikh', 'No Giliran', 'Masa Daftar', 'Masa Panggil', 'Masa Menunggu (Minit)', 'Kategori']
+      ];
+
+      (lastReportData.records || []).forEach(function(r) {
+        rows.push([r.tarikh, r.no, r.masaDaftar, r.masaPanggil, r.waitMins, r.kategori]);
+      });
+
+      let csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement('a');
+      a.href = url;
+      a.download = 'Masa_Menunggu_Farmasi_KKBerek_' + labelTempoh + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function bukaSheetDatabase() {
+      if (lastReportData && lastReportData.sheetUrl) {
+        window.open(lastReportData.sheetUrl, '_blank');
+      }
+    }
+
+    // Mulakan sistem
+    inisialisasiTarikhFilter();
+    fetchData();
+    setInterval(renderQueue, 1000); // Kemas kini timer menunggu setiap saat
+    // AUTO-POPUP LAPORAN HARIAN FARMASI (4:50 PM Ahad-Rabu | 3:20 PM Khamis)
+    setInterval(function() {
+      let kini = new Date();
+      let hari = kini.getDay(); // 0=Ahad, 1=Isnin, 2=Selasa, 3=Rabu, 4=Khamis
+      let jam = kini.getHours();
+      let minit = kini.getMinutes();
+      let tarikhHariIni = kini.getFullYear() + '-' + pad2(kini.getMonth() + 1) + '-' + pad2(kini.getDate());
+
+      if (localStorage.getItem('farmasiAutoReportShown_' + tarikhHariIni) === 'yes') return;
+
+      let masaAhadRabu = (hari >= 0 && hari <= 3) && (jam > 16 || (jam === 16 && minit >= 50));
+      let masaKhamis = (hari === 4) && (jam > 15 || (jam === 15 && minit >= 20));
+
+      if (masaAhadRabu || masaKhamis) {
+        localStorage.setItem('farmasiAutoReportShown_' + tarikhHariIni, 'yes');
+        document.getElementById('filterType').value = 'daily';
+        tukarInputFilter();
+        document.getElementById('filterStartDate').value = tarikhHariIni;
+        bukaLaporan();
+        document.getElementById('copyFeedback').innerText = '⏰ Laporan Harian Akhir Waktu Operasi (' + tarikhHariIni + ') — Sedia untuk semakan atau salin.';
+      }
+    }, 30000);
+  </script>
+</body>
+</html>
