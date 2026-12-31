@@ -150,8 +150,8 @@
   <div id="voice-bank" style="display:none;"></div>
 
   <script>
-    (new URLSearchParams(window.location.search).get('view') || 'tv1').toLowerCase()
-    var isTv2 = (initialView === 'tv2');
+    var initialView = (new URLSearchParams(window.location.search).get('view') || 'tv1').toLowerCase();
+var isTv2 = (initialView === 'tv2');
 
     var appStartTime = new Date().getTime();
     var lastDataString = "";
