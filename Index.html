@@ -5,8 +5,17 @@
   <script src="api-bridge.js"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 
+  <script>
+  if (location.search.indexOf('view=doctor') !== -1) document.documentElement.className = 'mode-doctor';
+  else if (location.search.indexOf('portal=1') !== -1) document.documentElement.className = 'mode-portal';
+</script>
+
   
   <style>
+
+    .mode-doctor #login-gate, .mode-portal #login-gate { display: none !important; }
+.mode-doctor #doctor-view { display: block !important; }
+.mode-portal #menu-view { display: flex !important; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #ffffff; height: 100vh; overflow: hidden; }
     
@@ -497,7 +506,7 @@
     </div>
   </div>
 
-  <div id="doctor-view" style="<?= viewMode === 'doctor' ? 'display:block;' : '' ?>">
+  <div id="doctor-view"> style="<?= viewMode === 'doctor' ? 'display:block;' : '' ?>">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e2e8f0; padding-bottom:15px; margin-bottom:20px;">
       <h2 style="color: #0f172a; margin: 0; font-size: 19px;">Panel Pakar Perubatan / Peg. Perubatan / Pen. Peg. Perubatan / Jururawat</h2>
       <button onclick="bukaModalStatistik(false)" style="background:#0f172a; color:#fbbf24; border:none; padding:10px 16px; border-radius:8px; font-weight:800; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(0,0,0,0.15);">
@@ -847,7 +856,10 @@
 
   <script>
     let latestDailyStats = {};
-    let initialView = "<?= viewMode ?>";
+const urlParams = new URLSearchParams(window.location.search);
+let initialView = (urlParams.get('view') || '').toLowerCase();
+let fromGasGate = urlParams.get('portal') === '1';
+let baseScriptUrl = "";
     
     let multiSlideTimer1 = null;
     let currentMultiSlideIndex1 = 0;
@@ -893,11 +905,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return h + ':' + m + ' ' + ampm;
     }
 
-    if (initialView === 'doctor') {
-      document.addEventListener('DOMContentLoaded', function() {
-        showView('doctor');
-      });
-    }
+  
 
     window.onload = function() {
         if (initialView === 'doctor') return;
