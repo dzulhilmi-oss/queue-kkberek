@@ -701,12 +701,9 @@
       if (!lastReportData) return;
       let s = lastReportData.summary;
       let tsv = [
-        s.b1_10, s.b11_20, s.b21_30, s.b31_40, s.b41_50, s.b51_60, s.b_gt60,
-        s.avgWait.toFixed(2),
-        s.pctUnder30.toFixed(2) + '%',
-        s.capai,
-        s.total
-      ].join('\t');
+  s.b1_10, s.b11_20, s.b21_30, s.b31_40, s.b41_50, s.b51_60, s.b_gt60,
+  s.avgWait.toFixed(2)
+].join('\t');
 
       let ta = document.createElement('textarea');
       ta.value = tsv;
