@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html>
+  <script src="api-bridge.js"></script>
+<head>
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #020617; color: #ffffff; height: 100vh; width: 100vw; overflow: hidden; }
+
+    /* OVERLAY PENUH SERASI ANDROID BOX LAMA & BAHARU (TANPA INSET:0) */
+    .full-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; background-color: #020617; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; text-align: center; padding: 20px; }
+
+    #patient-view { display: flex; height: 100vh; flex-direction: column; overflow: hidden; position: relative; background: #020617; width: 100%; }
+    .tv-frame { display: flex; flex-direction: column; height: 100%; width: 100%; background: #091229; overflow: hidden; }
+    .tv-header { display: flex; align-items: center; background: #ffffff; padding: 1vh 2.5vw; border-bottom: 0.6vh solid #fbbf24; height: 13vh; z-index: 10; }
+    .tv-header img { height: 9.5vh; margin-right: 1.8vw; }
+
+    .tv-header-text { display: flex; flex-direction: column; justify-content: center; }
+    .tv-title { font-size: 3.8vh; font-weight: 900; color: #0f172a; letter-spacing: 0.5px; white-space: nowrap; line-height: 1.1; text-transform: uppercase; }
+    .tv-subtitle { font-size: 2.1vh; color: #d97706; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; margin-top: 0.4vh; }
+
+    .header-clock-box { margin-left: auto; text-align: right; display: flex; flex-direction: column; justify-content: center; border-left: 2px solid #e2e8f0; padding-left: 2vw; height: 85%; }
+    .header-time { font-size: 5vh; font-weight: 900; color: #0f172a; line-height: 1; letter-spacing: 2px; }
+    .header-date { font-size: 1.9vh; font-weight: 700; color: #64748b; margin-top: 0.6vh; text-transform: uppercase; letter-spacing: 1px; }
+    .header-hijri { font-size: 1.8vh; font-weight: 800; color: #d97706; margin-top: 0.2vh; text-transform: uppercase; letter-spacing: 1px; }
+
+    .patient-container { display: flex; flex: 1; height: 80vh; overflow: hidden; position: relative; }
+    .main-display { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1.5vh 2.5vw; position: relative; }
+    .display-block { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+    .live-tv-container { display: none; width: 100%; height: 100%; border-radius: 12px; overflow: hidden; border: 4px solid #1e293b; background: #000; position: relative; }
+    .live-tv-container iframe { width: 100%; height: 100%; border: none; position: absolute; top: 0; left: 0; background: #000; }
+
+    .label-title { font-size: 3.8vh; letter-spacing: 5px; color: #94a3b8; font-weight: 800; margin-bottom: 1vh; text-transform: uppercase; }
+    .call-name { width: 100%; font-size: 11vh; font-weight: 900; color: #ffffff; margin: 0.5vh 0; line-height: 1.05; text-transform: uppercase; overflow: hidden; letter-spacing: 3px; text-align: center; word-break: break-word; }
+
+    .room-box { display: none; text-align: center; margin-top: 2vh; border-top: 3px solid rgba(251,191,36,0.5); padding-top: 2vh; width: 90%; }
+    .room-direction { font-size: 4vh; font-weight: 700; color: #94a3b8; letter-spacing: 5px; text-transform: uppercase; }
+    .room-title { font-size: 6.5vh; font-weight: 900; color: #ffffff; letter-spacing: 2px; margin-top: 0.5vh; }
+    .room-number-giant { font-size: 22vh; font-weight: 900; color: #fbbf24; line-height: 0.9; margin-top: 1vh; }
+
+    .history-display { width: 26vw; flex: none; background: #0b142a; padding: 2vh 1.3vw; display: flex; flex-direction: column; border-left: 2px solid #1e293b; z-index: 5; }
+    .history-title { font-size: 2.6vh; font-weight: 900; border-bottom: 2px solid #1e293b; padding-bottom: 1.2vh; margin-bottom: 1.5vh; text-align: center; color: #cbd5e1; letter-spacing: 2px; text-transform: uppercase; }
+    .history-scroll-area { flex: 1; overflow-y: hidden; }
+    .history-card { background: #1e293b; padding: 1.4vh 1.2vw; margin-bottom: 1.4vh; border-radius: 10px; border-left: 5px solid #fbbf24; width: 100%; }
+    .h-name { font-weight: 900; font-size: 4.2vh; color: #ffffff; text-transform: uppercase; line-height: 1.1; margin-bottom: 0.4vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px; }
+    .h-masa { font-size: 2vh; color: #94a3b8; font-weight: 600; margin-bottom: 0.8vh; display: block; }
+    .h-room { font-size: 2.6vh; color: #000000; font-weight: 900; text-transform: uppercase; background: #fbbf24; display: inline-block; padding: 0.3vh 1.2vw; border-radius: 6px; letter-spacing: 1px; }
+
+    .blink { animation: blinker 1.4s ease-in-out infinite; will-change: opacity; }
+    @keyframes blinker { 50% { opacity: 0.35; } }
+
+    .ticker-wrap { width: 100%; height: 7vh; background-color: #020617; display: flex; align-items: center; position: relative; overflow: hidden; border-top: 2px solid #fbbf24; z-index: 20; }
+    .ticker-label { background: #f59e0b; color: #000; font-weight: 900; font-size: 3vh; padding: 0 2.2vw; height: 100%; display: flex; align-items: center; z-index: 30; letter-spacing: 1px; white-space: nowrap; }
+    .ticker-content-box { flex: 1; height: 100%; overflow: hidden; position: relative; display: flex; align-items: center; }
+    .ticker-track { display: flex; width: max-content; white-space: nowrap; will-change: transform; animation: ticker-scroll 360s linear infinite; }
+    .ticker-text { color: #e2e8f0; font-size: 3.4vh; font-weight: 700; padding-right: 15vw; letter-spacing: 1.2px; display: inline-block; }
+    .ticker-text span.highlight { color: #fbbf24; font-weight: 900; }
+    @keyframes ticker-scroll { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-50%, 0, 0); } }
+
+    .version-badge { position: absolute; bottom: 8vh; left: 2vw; color: rgba(255,255,255,0.12); font-size: 1.2vh; font-weight: bold; z-index: 50; }
+    #audio-unlock-hint { display: none; position: fixed; bottom: 8.5vh; right: 27vw; background: rgba(245, 158, 11, 0.95); color: #000; padding: 8px 16px; border-radius: 8px; font-weight: 800; font-size: 1.8vh; z-index: 900; cursor: pointer; }
+    #solat-overlay { position: absolute; top: 2vh; bottom: 2vh; left: 3vw; right: 3vw; background: #020617; z-index: 100; border-radius: 16px; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; border: 4px solid #1e293b; }
+  </style>
+</head>
+<body>
+
+  <!-- PAPARAN STARTUP / REFRESH -->
+  <div id="startup-overlay" class="full-overlay" onclick="mulaTvManual()">
+    <img src="https://i.postimg.cc/3NMm2DwQ/kkm.png" onerror="this.style.display='none'" style="height: 18vh; margin-bottom: 3vh;">
+    <h1 style="font-size: 5vh; font-weight: 900; color: #fbbf24; margin-bottom: 2vh; text-transform: uppercase; letter-spacing: 2px;">SELAMAT DATANG</h1>
+    <p style="font-size: 2.5vh; color: #cbd5e1; font-weight: 600;">SISTEM PANGGILAN PESAKIT KLINIK KESIHATAN BEREK PKD KOTA BHARU</p>
+    <div id="overlay-status-btn" style="margin-top: 5vh; padding: 15px 30px; background: #3b82f6; color: white; border-radius: 8px; font-weight: bold; font-size: 2.5vh;">KLIK SKRIN ATAU TUNGGU SEBENTAR...</div>
+  </div>
+
+  <div id="audio-unlock-hint" onclick="mulaTvManual()">🔇 Klik skrin / tekan OK sekali untuk aktifkan suara TV</div>
+
+  <!-- PAPARAN UTAMA TV -->
+  <div id="patient-view">
+    <div class="version-badge">v44.1 - ULTRA LITE ANDROID TV (LARGE UI)</div>
+    <div id="yt-player" style="position: absolute; width: 0; height: 0; display: none;"></div>
+
+    <div class="tv-frame">
+      <div class="tv-header">
+        <img src="https://i.postimg.cc/3NMm2DwQ/kkm.png" alt="Logo KKM" onerror="this.style.display='none'">
+        <div class="tv-header-text">
+          <div class="tv-title">Klinik Kesihatan Berek</div>
+          <span class="tv-subtitle">Pejabat Kesihatan Daerah Kota Bharu, Kementerian Kesihatan Malaysia</span>
+        </div>
+        <div class="header-clock-box">
+          <div id="live-time" class="header-time">00:00:00</div>
+          <div id="live-date" class="header-date">Memuatkan tarikh...</div>
+          <div id="live-hijri" class="header-hijri">Memuatkan Hijriah...</div>
+        </div>
+      </div>
+
+      <div class="patient-container">
+        <div class="main-display">
+          <div id="solat-overlay">
+            <h2 id="solat-title" style="font-size: 6vh; color: #00f2fe; font-weight: 900; letter-spacing: 4px; text-transform: uppercase;"></h2>
+            <h1 id="solat-timer" style="font-size: 15vh; color: #fff; margin: 20px 0; font-family: monospace; font-weight: bold;"></h1>
+            <p id="solat-msg" style="font-size: 3vh; color: #cbd5e1; max-width: 80%; line-height: 1.5;"></p>
+          </div>
+
+          <div id="display-block" class="display-block">
+            <div class="label-title" id="display-label">PESAKIT SILA AMBIL PERHATIAN</div>
+            <div id="display-name" class="call-name">SILA TUNGGU PANGGILAN</div>
+            <div id="room-display-box" class="room-box">
+              <div class="room-direction">SILA KE</div>
+              <div id="display-room-title" class="room-title blink">BILIK</div>
+              <div id="display-room-number" class="room-number-giant blink">-</div>
+            </div>
+          </div>
+
+          <div id="live-tv-container" class="live-tv-container">
+            <div id="live-tv-player"></div>
+            <iframe id="live-tv-iframe" src="" allow="autoplay; fullscreen" style="display:none;"></iframe>
+          </div>
+        </div>
+
+        <div class="history-display">
+          <div class="history-title">Sejarah Panggilan</div>
+          <div class="history-scroll-area">
+            <div id="history-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticker-wrap">
+        <div class="ticker-label" id="ticker-solat-label">🕌 MENYEMAK WAKTU...</div>
+        <div class="ticker-content-box">
+          <div class="ticker-track">
+            <div class="ticker-text">
+              <span class="highlight">⚠️ ISU KESIHATAN:</span> AWAS! BAHAYA DI DALAM TIN MINUMAN ANDA - Satu tin minuman berkarbonat boleh mengandungi sehingga 7 sudu teh gula! Tukar kepada air masak hari ini demi melindungi buah pinggang anda.    |    <span class="highlight">⚠️ ISU KESIHATAN:</span> 10 MINIT SAHAJA! HAPUSKAN TEMPAT PEMBIAKAN AEDES - Luangkan 10 minit setiap hujung minggu untuk cari dan musnahkan tempat pembiakan Aedes.    |    <span class="highlight">📢 PENGURUSAN KLINIK:</span> FAHAMI SISTEM TRIAJ KAMI - Kes kecemasan akan didahului. Terima kasih kerana bersabar.    |    <span class="highlight">📢 PENGURUSAN KLINIK:</span> BAWA KAD PENGENALAN & BUKU REKOD bersama untuk kelancaran urusan pendaftaran anda.    |    <span class="highlight">📢 PERINGATAN:</span> KLINIK ADALAH KAWASAN LARANGAN MEROKOK termasuk vape/rokok elektrik.    |    <span class="highlight">💡 TIPS KESIHATAN:</span> Tekanan darah normal adalah di bawah 120/80 mmHg. Amalkan konsep Suku Suku Separuh dan minum 8 gelas air masak sehari.
+            </div>
+            <div class="ticker-text">
+              <span class="highlight">⚠️ ISU KESIHATAN:</span> AWAS! BAHAYA DI DALAM TIN MINUMAN ANDA - Satu tin minuman berkarbonat boleh mengandungi sehingga 7 sudu teh gula! Tukar kepada air masak hari ini demi melindungi buah pinggang anda.    |    <span class="highlight">⚠️ ISU KESIHATAN:</span> 10 MINIT SAHAJA! HAPUSKAN TEMPAT PEMBIAKAN AEDES - Luangkan 10 minit setiap hujung minggu untuk cari dan musnahkan tempat pembiakan Aedes.    |    <span class="highlight">📢 PENGURUSAN KLINIK:</span> FAHAMI SISTEM TRIAJ KAMI - Kes kecemasan akan didahului. Terima kasih kerana bersabar.    |    <span class="highlight">📢 PENGURUSAN KLINIK:</span> BAWA KAD PENGENALAN & BUKU REKOD bersama untuk kelancaran urusan pendaftaran anda.    |    <span class="highlight">📢 PERINGATAN:</span> KLINIK ADALAH KAWASAN LARANGAN MEROKOK termasuk vape/rokok elektrik.    |    <span class="highlight">💡 TIPS KESIHATAN:</span> Tekanan darah normal adalah di bawah 120/80 mmHg. Amalkan konsep Suku Suku Separuh dan minum 8 gelas air masak sehari.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="azan-normal" src="" preload="none"></audio>
+  <audio id="azan-subuh" src="" preload="none"></audio>
+  <audio id="direct-bgm-player" src="" preload="none" loop></audio>
+
+  <!-- BEKAS AUDIO SUARA AI (DIMUATKAN DARI VOICE.HTML SECARA ASYNCHRONOUS) -->
+  <div id="voice-bank" style="display:none;"></div>
+
+  <script>
+    (new URLSearchParams(window.location.search).get('view') || 'tv1').toLowerCase()
+    var isTv2 = (initialView === 'tv2');
+
+    var appStartTime = new Date().getTime();
+    var lastDataString = "";
+    var latestServerData = null;
+
+    var callQueue = [];
+    var isProcessingQueue = false;
+    var isAnnouncing = false;
+    var lastQueuedTimestamp = 0;
+    var lastTimestamp = 0;
+    var hideCurrentCallLocally = 0;
+
+    var pollTimer = null;
+    var isFetchingData = false;
+    var lastFetchStartMs = 0;
+    var voiceLoaded = false;
+
+    var multiSlideTimer = null;
+    var currentMultiSlideIndex = 0;
+    var lastMultiSlideRawStr = "";
+
+    var ytApiLoaded = false;
+    var ytPlayer = null;
+    var ytTvPlayer = null;
+    var isPlayerReady = false;
+    var tvPlayerReady = false;
+    var currentVideoId = '';
+    var currentTvId = '';
+
+    var isDirectAudioBgm = false;
+    var currentDirectBgmUrl = '';
+
+    function semakDirectAudio(url) {
+      if (!url) return false;
+      var u = url.trim().toLowerCase();
+      if (u.indexOf('youtube.com') !== -1 || u.indexOf('youtu.be') !== -1) return false;
+      return (u.indexOf('http://') === 0 || u.indexOf('https://') === 0);
+    }
+
+    function setBGMVolume(vol) {
+      var dPlayer = document.getElementById('direct-bgm-player');
+      if (dPlayer) dPlayer.volume = Math.min(Math.max(vol / 100, 0), 1);
+      if (isPlayerReady && ytPlayer && typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(vol);
+    }
+
+    function muteBGM(isMute) {
+      var dPlayer = document.getElementById('direct-bgm-player');
+      if (dPlayer) dPlayer.muted = isMute;
+      if (isPlayerReady && ytPlayer) {
+        if (isMute && typeof ytPlayer.mute === 'function') ytPlayer.mute();
+        if (!isMute && typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+      }
+    }
+
+    function playBGMPlayer() {
+      if (lastFasaSolat !== '' || isAnnouncing) return;
+      if (isDirectAudioBgm) {
+        if (isPlayerReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo();
+        var dPlayer = document.getElementById('direct-bgm-player');
+        if (dPlayer && dPlayer.src && dPlayer.paused) {
+          dPlayer.volume = Math.min(Math.max(normalVolume / 100, 0), 1);
+          dPlayer.muted = false;
+          var p = dPlayer.play();
+          if (p && typeof p.catch === 'function') p.catch(function() {});
+        }
+      } else {
+        var dPlayer2 = document.getElementById('direct-bgm-player');
+        if (dPlayer2 && !dPlayer2.paused) dPlayer2.pause();
+        if (isPlayerReady && ytPlayer && typeof ytPlayer.playVideo === 'function' && ytPlayer.getPlayerState() !== 1) {
+          ytPlayer.setVolume(normalVolume);
+          ytPlayer.playVideo();
+        }
+      }
+    }
+
+    function pauseBGMPlayer() {
+      var dPlayer = document.getElementById('direct-bgm-player');
+      if (dPlayer && !dPlayer.paused) dPlayer.pause();
+      if (isPlayerReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo();
+    }
+
+    var normalVolume = 25;
+    var aiVolume = 100;
+
+    var dataWaktuSolatGlobal = null;
+    var lastFasaSolat = '';
+    var isMockModeSolat = false;
+    var mockIntervalSolat = null;
+    var zonSolatSemasa = "";
+
+    var lastForceRefreshTs = null;
+    var lastSolatTestTs = 0;
+
+    var audioCtx = null;
+    var globalCompressor = null;
+    var aiAudioBuffers = {};
+
+    function pad2(n) {
+      var s = String(n);
+      return s.length < 2 ? '0' + s : s;
+    }
+
+    function initAudio() {
+      try {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+          globalCompressor = audioCtx.createDynamicsCompressor();
+          globalCompressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
+          globalCompressor.knee.setValueAtTime(10, audioCtx.currentTime);
+          globalCompressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+          globalCompressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+          globalCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+          globalCompressor.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        setTimeout(function() {
+          if (audioCtx && audioCtx.state === 'running') {
+            document.getElementById('audio-unlock-hint').style.display = 'none';
+          }
+        }, 200);
+      } catch (e) {}
+    }
+
+    function mulaTvManual() {
+      document.getElementById('startup-overlay').style.display = 'none';
+      document.getElementById('audio-unlock-hint').style.display = 'none';
+      initAudio();
+      var el = document.documentElement;
+      try {
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } catch (e) {}
+      if (lastFasaSolat === '') muteBGM(false);
+      if (tvPlayerReady && ytTvPlayer && typeof ytTvPlayer.unMute === 'function' && lastFasaSolat === '') ytTvPlayer.unMute();
+    }
+
+    // Aktifkan audio sebaik sahaja sebarang klik atau butang remote ditekan
+    document.addEventListener('click', function() { initAudio(); }, true);
+    document.addEventListener('keydown', function() { initAudio(); }, true);
+
+    // Muatkan Voice.html secara ringan di belakang tabir
+    function muatkanAsetSuara() {
+      if (voiceLoaded) return;
+      try {
+        google.script.run.withSuccessHandler(function(html) {
+          if (html && html.length > 50) {
+            var bank = document.getElementById('voice-bank');
+            bank.innerHTML = html;
+            var auds = bank.getElementsByTagName('audio');
+            for (var i = 0; i < auds.length; i++) {
+              auds[i].setAttribute('preload', 'none');
+            }
+            voiceLoaded = true;
+          }
+        }).getVoiceHtml();
+      } catch (e) {}
+    }
+
+    // Muatkan YouTube API secara Lazy supaya tidak menyekat startup Android Box
+    function pastikanYouTubeDimuatkan() {
+      if (ytApiLoaded) return;
+      ytApiLoaded = true;
+      try {
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+      } catch (e) {}
+    }
+
+    function onYouTubeIframeAPIReady() {
+      var vars = { 'autoplay': 1, 'controls': 0, 'rel': 0, 'origin': window.location.origin };
+      ytPlayer = new YT.Player('yt-player', {
+        height: '0', width: '0', videoId: '', playerVars: vars,
+        events: {
+          'onReady': function() {
+            isPlayerReady = true;
+            ytPlayer.setVolume(normalVolume);
+            ytPlayer.unMute();
+            lastDataString = "";
+            if (latestServerData) updateDisplay(latestServerData);
+          },
+          'onStateChange': function(e) {
+            if (e.data === YT.PlayerState.ENDED && !(currentVideoId && currentVideoId.indexOf("LIST:") === 0)) {
+              setTimeout(function() { ytPlayer.seekTo(0); ytPlayer.playVideo(); }, 1000);
+            }
+          }
+        }
+      });
+
+      ytTvPlayer = new YT.Player('live-tv-player', {
+        height: '100%', width: '100%', videoId: '', playerVars: vars,
+        events: {
+          'onReady': function() {
+            tvPlayerReady = true;
+            ytTvPlayer.setVolume(normalVolume);
+            ytTvPlayer.unMute();
+            lastDataString = "";
+            if (latestServerData) updateDisplay(latestServerData);
+          },
+          'onStateChange': function(e) {
+            if (e.data === YT.PlayerState.ENDED && !(currentTvId && currentTvId.indexOf("LIST:") === 0)) {
+              setTimeout(function() { ytTvPlayer.seekTo(0); ytTvPlayer.playVideo(); }, 1000);
+            }
+          }
+        }
+      });
+    }
+
+    function formatMasaPanggilan(ms) {
+      if (!ms) return "";
+      var d = new Date(ms);
+      var h = d.getHours();
+      var m = pad2(d.getMinutes());
+      var ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12;
+      h = h ? h : 12;
+      return h + ':' + m + ' ' + ampm;
+    }
+
+    function formatBilikDisplay(bilik) {
+      var b = String(bilik || '').trim().toUpperCase();
+      return (b === "FARMASI") ? "FARMASI" : "BILIK " + b;
+    }
+
+    // Kiraan Hijriah Sandaran (Jika pelayar Android Box tidak menyokong Intl umalqura)
+    function kiraHijriManual(date) {
+      var year = date.getFullYear(), month = date.getMonth() + 1, day = date.getDate();
+      var jd = Math.floor((1461 * (year + 4800 + Math.floor((month - 14) / 12))) / 4)
+             + Math.floor((367 * (month - 2 - 12 * Math.floor((month - 14) / 12))) / 12)
+             - Math.floor((3 * Math.floor((year + 4900 + Math.floor((month - 14) / 12)) / 100)) / 4)
+             + day - 32075;
+      var l = jd - 1948440 + 10632;
+      var n = Math.floor((l - 1) / 10631);
+      l = l - 10631 * n + 354;
+      var j = (Math.floor((10985 - l) / 5316)) * (Math.floor((50 * l) / 17719))
+            + (Math.floor(l / 5670)) * (Math.floor((43 * l) / 15238));
+      l = l - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50))
+            - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
+      var hMonth = Math.floor((24 * l) / 709);
+      var hDay = l - Math.floor((709 * hMonth) / 24);
+      var hYear = 30 * n + j - 30;
+      var bHijri = ["Muharram", "Safar", "Rabiulawal", "Rabiulakhir", "Jamadilawal", "Jamadilakhir", "Rejab", "Syaaban", "Ramadan", "Syawal", "Zulkaedah", "Zulhijjah"];
+      return hDay + " " + (bHijri[hMonth - 1] || "") + " " + hYear + " H";
+    }
+
+    function kemaskiniJamDanKalendar() {
+      var kini = new Date();
+      var jam = pad2(kini.getHours());
+      var minit = pad2(kini.getMinutes());
+      var saat = pad2(kini.getSeconds());
+      document.getElementById('live-time').innerText = jam + ":" + minit + ":" + saat;
+
+      var dateEl = document.getElementById('live-date');
+      if (saat === "00" || dateEl.innerText.indexOf("Memuatkan") !== -1) {
+        var hari = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+        var bulan = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"];
+        dateEl.innerText = hari[kini.getDay()] + ", " + kini.getDate() + " " + bulan[kini.getMonth()] + " " + kini.getFullYear();
+
+        var hijriText = "";
+        try {
+          var bahagian = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(kini).split('/');
+          var mIdx = parseInt(bahagian[0], 10) - 1;
+          if (isNaN(mIdx) || mIdx < 0 || mIdx > 11) throw new Error("Intl tidak sah");
+          var bHijri = ["Muharram", "Safar", "Rabiulawal", "Rabiulakhir", "Jamadilawal", "Jamadilakhir", "Rejab", "Syaaban", "Ramadan", "Syawal", "Zulkaedah", "Zulhijjah"];
+          hijriText = parseInt(bahagian[1], 10) + " " + bHijri[mIdx] + " " + parseInt(bahagian[2], 10) + " H";
+        } catch (e) {
+          hijriText = kiraHijriManual(kini);
+        }
+        document.getElementById('live-hijri').innerText = hijriText;
+      }
+
+      if (dataWaktuSolatGlobal && !isMockModeSolat) {
+        semakFasaSolatKlinik(kini);
+      }
+
+      if (jam === "00" && minit === "00" && saat === "00") {
+        try { google.script.run.resetSkrinDariDoktor(); } catch (e) {}
+      }
+      if (jam === "07" && minit === "00" && saat === "00") {
+        if (tvPlayerReady && ytTvPlayer) ytTvPlayer.stopVideo();
+        if (isPlayerReady && ytPlayer) ytPlayer.stopVideo();
+        try { google.script.run.autoResetPagi(); } catch (e) {}
+      }
+
+      // Watchdog: Jika sambungan Wi-Fi klinik terputus melebihi 20 saat, hidupkan semula polling
+      if (isFetchingData && (new Date().getTime() - lastFetchStartMs > 20000)) {
+        isFetchingData = false;
+        jadualkanPoll(2000);
+      }
+    }
+
+    // =========================================================================
+    // ENJIN SUARA AI ES5 BEBAS DEADLOCK (TIDAK AKAN SANGKUT JIKA AUDIO DISEKAT)
+    // =========================================================================
+    function base64ToArrayBuffer(dataUrl) {
+      var parts = dataUrl.trim().split(',');
+      var base64 = parts.length > 1 ? parts[1] : parts[0];
+      var binaryString = window.atob(base64);
+      var len = binaryString.length;
+      var bytes = new Uint8Array(len);
+      for (var i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function binaUrutanSuara(nama, bilik) {
+      var urutan = ['panggilan'];
+      var namaAsal = String(nama || '').split("(")[0].split("/")[0].trim();
+
+      // Sokong huruf giliran A atau B di hadapan nombor (cth: A1012, B025)
+      var padananKod = namaAsal.match(/^([AB])\s*(\d+)$/i);
+      if (padananKod) {
+        urutan.push(padananKod[1].toLowerCase());
+        var digitKod = padananKod[2];
+        for (var k = 0; k < digitKod.length; k++) urutan.push(digitKod.charAt(k));
+      } else {
+        var namaBersih = namaAsal.replace(/[^0-9]/g, '');
+        for (var i = 0; i < namaBersih.length; i++) urutan.push(namaBersih.charAt(i));
+      }
+
+      urutan.push('silake');
+
+      var bilikStr = String(bilik || '').toUpperCase();
+      if (bilikStr.indexOf("FARMASI") !== -1) {
+        urutan.push('farmasi');
+      } else {
+        urutan.push('bilik');
+        var nomborBilik = bilikStr.replace(/[^0-9]/g, '');
+        if (nomborBilik === "10" && document.getElementById('aud_10')) {
+          urutan.push('10');
+        } else {
+          for (var j = 0; j < nomborBilik.length; j++) urutan.push(nomborBilik.charAt(j));
+        }
+      }
+      return urutan;
+    }
+
+    function mainkanKlipTunggal(kunci, tamatCallback) {
+      var sudahTamat = false;
+      function selesai() {
+        if (sudahTamat) return;
+        sudahTamat = true;
+        setTimeout(tamatCallback, 25);
+      }
+
+      // Watchdog maksimum 4 saat setiap klip supaya queue tidak sesekali beku
+      var watchdog = setTimeout(selesai, 4000);
+
+      var audEl = document.getElementById('aud_' + kunci);
+      if (!audEl || !audEl.src || audEl.src.indexOf('base64,') === -1) {
+        clearTimeout(watchdog);
+        selesai();
+        return;
+      }
+
+      if (audioCtx && globalCompressor && audioCtx.state === 'running') {
+        var mainBuffer = function(buffer) {
+          if (!buffer) { clearTimeout(watchdog); selesai(); return; }
+          try {
+            var source = audioCtx.createBufferSource();
+            var gainNode = audioCtx.createGain();
+            source.buffer = buffer;
+            gainNode.gain.value = Math.max((aiVolume / 100), 0.1) * 3.5;
+            source.connect(gainNode);
+            gainNode.connect(globalCompressor);
+            source.onended = function() {
+              clearTimeout(watchdog);
+              try { source.disconnect(); gainNode.disconnect(); } catch (e) {}
+              selesai();
+            };
+            source.start(0);
+          } catch (err) {
+            clearTimeout(watchdog);
+            selesai();
+          }
+        };
+
+        if (aiAudioBuffers[kunci]) {
+          mainBuffer(aiAudioBuffers[kunci]);
+        } else {
+          try {
+            var arrBuf = base64ToArrayBuffer(audEl.src);
+            audioCtx.decodeAudioData(arrBuf, function(decoded) {
+              aiAudioBuffers[kunci] = decoded;
+              mainBuffer(decoded);
+            }, function() {
+              clearTimeout(watchdog);
+              selesai();
+            });
+          } catch (e) {
+            clearTimeout(watchdog);
+            selesai();
+          }
+        }
+      } else {
+        // Sandaran HTML5 Audio jika WebAudio disekat pelayar tanpa klik
+        try {
+          audEl.pause();
+          audEl.currentTime = 0;
+          audEl.volume = Math.min(Math.max((aiVolume / 100), 0.1), 1.0);
+          audEl.onended = function() { clearTimeout(watchdog); selesai(); };
+          audEl.onerror = function() { clearTimeout(watchdog); selesai(); };
+          var p = audEl.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(function() {
+              document.getElementById('audio-unlock-hint').style.display = 'block';
+              clearTimeout(watchdog);
+              selesai();
+            });
+          }
+        } catch (e) {
+          clearTimeout(watchdog);
+          selesai();
+        }
+      }
+    }
+
+    function lepaskanSuaraAI(nama, bilik, selesaiSemuaCallback) {
+      initAudio();
+      if (!voiceLoaded) muatkanAsetSuara();
+      var urutan = binaUrutanSuara(nama, bilik);
+      var idx = 0;
+
+      function jalanSeterusnya() {
+        if (idx >= urutan.length || lastFasaSolat !== '') {
+          if (selesaiSemuaCallback) selesaiSemuaCallback();
+          return;
+        }
+        var kunci = urutan[idx++];
+        mainkanKlipTunggal(kunci, jalanSeterusnya);
+      }
+
+      // Beri 250ms untuk AudioContext resume tanpa menunggu selamanya
+      setTimeout(jalanSeterusnya, 250);
+    }
+
+    function mainkanLocengMRT() {
+      if (lastFasaSolat !== '') return;
+      try {
+        initAudio();
+        if (!audioCtx || audioCtx.state !== 'running') {
+          document.getElementById('audio-unlock-hint').style.display = 'block';
+          return;
+        }
+        var now = audioCtx.currentTime;
+        var vol = (aiVolume / 100) * 10.0;
+        function tone(freq, start, dur) {
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.linearRampToValueAtTime(vol, start + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.onended = function() { try { osc.disconnect(); gain.disconnect(); } catch (e) {} };
+          osc.start(start);
+          osc.stop(start + dur);
+        }
+        tone(523.25, now, 0.6);
+        tone(659.25, now + 0.25, 0.6);
+        tone(783.99, now + 0.5, 0.6);
+        tone(1046.50, now + 0.75, 2.0);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // WAKTU SOLAT & UJIAN AZAN
+    // =========================================================================
+    function dapatkanDataSolatAwal(zon) {
+      try {
+        google.script.run.withSuccessHandler(function(res) {
+          if (res) {
+            try {
+              var d = JSON.parse(res);
+              if (d.prayerTime && d.prayerTime.length > 0) dataWaktuSolatGlobal = d.prayerTime[0];
+            } catch (e) {}
+          }
+        }).getWaktuSolatLokal(zon);
+      } catch (e) {}
+    }
+
+    function format12JamKlinik(masa24) {
+      if (!masa24) return "";
+      var p = masa24.split(':');
+      var j = parseInt(p[0], 10);
+      var ampm = j >= 12 ? 'PM' : 'AM';
+      j = j % 12; j = j ? j : 12;
+      return j + ':' + p[1] + ' ' + ampm;
+    }
+
+    function paparAlertSolat(fasa, nama, baki) {
+      document.getElementById('solat-overlay').style.display = 'flex';
+      muteBGM(true);
+      if (ytTvPlayer && tvPlayerReady) ytTvPlayer.mute();
+      var min = Math.floor(baki / 60), sec = baki % 60;
+      if (fasa === 'countdown') {
+        document.getElementById('solat-title').innerText = "MENANTI AZAN";
+        document.getElementById('solat-timer').innerText = min + ":" + (sec < 10 ? '0' + sec : sec);
+        document.getElementById('solat-msg').innerText = "SEBENTAR LAGI AZAN BERKUMANDANG MASUKNYA WAKTU FARDHU " + nama.toUpperCase();
+      } else {
+        document.getElementById('solat-title').innerText = "AZAN BERKUMANDANG";
+        document.getElementById('solat-timer').innerText = nama.toUpperCase();
+        document.getElementById('solat-msg').innerText = "Sila diam dan jawab seruan azan.";
+      }
+    }
+
+    function jalankanUjianSolat(f, n) {
+      if (mockIntervalSolat) clearInterval(mockIntervalSolat);
+      isMockModeSolat = (f !== 'batal');
+      var aNorm = document.getElementById('azan-normal');
+      var aSub = document.getElementById('azan-subuh');
+      aNorm.pause(); aSub.pause();
+
+      if (f === 'batal') {
+        lastFasaSolat = '';
+        document.getElementById('solat-overlay').style.display = 'none';
+        muteBGM(false);
+        if (ytTvPlayer && tvPlayerReady) ytTvPlayer.unMute();
+        return;
+      }
+
+      lastFasaSolat = f;
+      if (f === 'azan') {
+        var aud = (String(n).toLowerCase() === 'subuh') ? aSub : aNorm;
+        aud.currentTime = 0; aud.volume = (aiVolume / 100);
+        var pr = aud.play();
+        if (pr && typeof pr.catch === 'function') pr.catch(function() {});
+      }
+
+      var b = (f === 'countdown') ? 60 : 240;
+      paparAlertSolat(f, n || 'ZOHOR', b);
+      mockIntervalSolat = setInterval(function() {
+        b--;
+        if (b <= 0) {
+          clearInterval(mockIntervalSolat);
+          if (f === 'countdown') jalankanUjianSolat('azan', n);
+          else jalankanUjianSolat('batal', '');
+        } else {
+          paparAlertSolat(f, n || 'ZOHOR', b);
+        }
+      }, 1000);
+    }
+
+    function semakFasaSolatKlinik(now) {
+      if (!dataWaktuSolatGlobal) return;
+      var list = [
+        { n: "Subuh", m: dataWaktuSolatGlobal.fajr },
+        { n: "Zohor", m: dataWaktuSolatGlobal.dhuhr },
+        { n: "Asar", m: dataWaktuSolatGlobal.asr },
+        { n: "Maghrib", m: dataWaktuSolatGlobal.maghrib },
+        { n: "Isyak", m: dataWaktuSolatGlobal.isha }
+      ];
+      var foundFasa = false, fasa = '', nama = '', baki = 0, nextSolat = null;
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
+        if (!s.m) continue;
+        var hm = s.m.split(':');
+        var dSolat = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(hm[0], 10), parseInt(hm[1], 10));
+        if (now < dSolat && !nextSolat) nextSolat = s;
+        var diff = Math.floor((dSolat - now) / 1000);
+        var past = Math.floor((now - dSolat) / 1000);
+        if (diff > 0 && diff <= 60) { foundFasa = true; fasa = 'countdown'; nama = s.n; baki = diff; }
+        else if (past >= 0 && past < 240) { foundFasa = true; fasa = 'azan'; nama = s.n; baki = 240 - past; }
+      }
+      if (!nextSolat) nextSolat = { n: "Subuh", m: dataWaktuSolatGlobal.fajr };
+      document.getElementById('ticker-solat-label').innerText = "🕌 " + nextSolat.n.toUpperCase() + " (" + format12JamKlinik(nextSolat.m) + ")";
+
+      if (foundFasa) {
+        paparAlertSolat(fasa, nama, baki);
+        if (fasa === 'azan' && lastFasaSolat !== 'azan') {
+          var audio = (nama.toLowerCase() === 'subuh') ? document.getElementById('azan-subuh') : document.getElementById('azan-normal');
+          audio.currentTime = 0; audio.volume = (aiVolume / 100);
+          var p = audio.play();
+          if (p && typeof p.catch === 'function') p.catch(function() {});
+        }
+        lastFasaSolat = fasa;
+      } else {
+        document.getElementById('solat-overlay').style.display = 'none';
+        if (lastFasaSolat !== '') {
+          document.getElementById('azan-normal').pause();
+          document.getElementById('azan-subuh').pause();
+          muteBGM(false);
+          if (ytTvPlayer && tvPlayerReady) ytTvPlayer.unMute();
+        }
+        lastFasaSolat = '';
+      }
+    }
+
+    // =========================================================================
+    // YOUTUBE / SLIDES HELPER
+    // =========================================================================
+    function extractVideoID(url, slideDelayMs) {
+      if (!url) return null;
+      url = url.trim();
+      var delay = slideDelayMs || 5000;
+      if (url.indexOf(',') !== -1 && url.indexOf('docs.google.com/presentation') !== -1) {
+        var parts = url.split(',');
+        var iframeUrls = [];
+        for (var i = 0; i < parts.length; i++) {
+          var ex = extractVideoID(parts[i].trim(), delay);
+          if (ex && ex.indexOf("IFRAME:") === 0) iframeUrls.push(ex.substring(7));
+        }
+        if (iframeUrls.length > 1) return "MULTI_IFRAME:" + iframeUrls.join("|||");
+        if (iframeUrls.length === 1) return "IFRAME:" + iframeUrls[0];
+      }
+      if (url.indexOf("docs.google.com/presentation/d/") !== -1) {
+        var m = url.match(/presentation\/d\/([a-zA-Z0-9-_]+)/);
+        if (m && m[1]) return "IFRAME:https://docs.google.com/presentation/d/" + m[1] + "/embed?start=true&loop=true&delayms=" + delay + "&rm=minimal";
+      }
+      if (url.indexOf("canva.com/design/") !== -1) {
+        var mc = url.match(/(canva\.com\/design\/[a-zA-Z0-9-_]+\/[a-zA-Z0-9-_]+)/);
+        if (mc && mc[1]) return "IFRAME:https://www." + mc[1] + "/view?embed";
+      }
+      var listMatch = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+      if (listMatch && listMatch[1]) {
+        var idxMatch = url.match(/[?&]index=(\d+)/);
+        var idx = idxMatch ? Math.max(0, parseInt(idxMatch[1], 10) - 1) : 0;
+        return "LIST:" + listMatch[1] + ":" + idx;
+      }
+      var regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|live\/|watch\?v=|\&v=)([^#\&\?]{11}).*/;
+      var match = url.match(regExp);
+      if (match && match[2] && match[2].length === 11) return match[2];
+      if (/^(PL|RD|LL|UU|FL)[a-zA-Z0-9_-]+$/.test(url)) return "LIST:" + url + ":0";
+      if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
+      if (url.indexOf("http") === 0) return "IFRAME:" + url;
+      return null;
+    }
+
+    // =========================================================================
+    // POLLING, SOFT REFRESH & BARISAN PANGGILAN (QUEUE)
+    // =========================================================================
+    function jadualkanPoll(ms) {
+      if (pollTimer) clearTimeout(pollTimer);
+      pollTimer = setTimeout(fetchCallData, ms);
+    }
+
+    function fetchCallData() {
+      if (isFetchingData) return;
+      isFetchingData = true;
+      lastFetchStartMs = new Date().getTime();
+      try {
+        google.script.run
+          .withSuccessHandler(function(data) {
+            isFetchingData = false;
+            updateDisplay(data);
+            jadualkanPoll(5000);
+          })
+          .withFailureHandler(function() {
+            isFetchingData = false;
+            jadualkanPoll(8000);
+          })
+          .getCallData();
+      } catch (e) {
+        isFetchingData = false;
+        jadualkanPoll(8000);
+      }
+    }
+
+    function lakukanSoftRefreshTV() {
+      pauseBGMPlayer();
+      if (tvPlayerReady && ytTvPlayer) ytTvPlayer.pauseVideo();
+      callQueue = [];
+      isProcessingQueue = false;
+      isAnnouncing = false;
+
+      var overlay = document.getElementById('startup-overlay');
+      document.getElementById('overlay-status-btn').innerText = "MENYEGARKAN MEMORI TV...";
+      overlay.style.display = 'flex';
+
+      setTimeout(function() {
+        overlay.style.display = 'none';
+        document.getElementById('overlay-status-btn').innerText = "SILA TUNGGU SEHINGGA GILIRAN ANDA DIPANGGIL";
+        lastDataString = "";
+        appStartTime = new Date().getTime();
+        if (!voiceLoaded) muatkanAsetSuara();
+        fetchCallData();
+      }, 2500);
+    }
+
+    function paparKadPesakitDiSkrin(item) {
+      document.getElementById('display-label').innerText = "GILIRAN SEKARANG";
+      var nameElem = document.getElementById('display-name');
+      var namaTeks = String(item.nama || '').trim();
+      nameElem.innerText = namaTeks;
+
+      // Besarkan fon secara dinamik untuk nombor giliran pendek (cth: 9061)
+      if (namaTeks.length <= 6) {
+        nameElem.style.fontSize = "19vh";
+      } else if (namaTeks.length <= 12) {
+        nameElem.style.fontSize = "13vh";
+      } else {
+        nameElem.style.fontSize = "9.5vh";
+      }
+
+      var roomTitleElem = document.getElementById('display-room-title');
+      var roomNumElem = document.getElementById('display-room-number');
+      var rawBilik = String(item.bilik || '').trim().toUpperCase();
+
+      if (rawBilik === "FARMASI") {
+        roomTitleElem.style.display = "none";
+        roomNumElem.innerText = "FARMASI";
+        roomNumElem.style.fontSize = "16vh";
+      } else {
+        roomTitleElem.style.display = "block";
+        roomTitleElem.innerText = "BILIK";
+        roomNumElem.innerText = rawBilik;
+        roomNumElem.style.fontSize = (rawBilik.length > 15) ? "7vh" : (rawBilik.length > 10 ? "9vh" : "22vh");
+      }
+      document.getElementById('room-display-box').style.display = "block";
+    }
+
+    function processCallQueue(benarkanTvPlay, playBGM, durasiMasaPaparan) {
+      if (isProcessingQueue) return;
+      if (callQueue.length === 0) return;
+
+      isProcessingQueue = true;
+      isAnnouncing = true;
+
+      if (tvPlayerReady && ytTvPlayer) { ytTvPlayer.setVolume(0); ytTvPlayer.pauseVideo(); }
+      pauseBGMPlayer();
+
+      document.getElementById('live-tv-container').style.display = 'none';
+      document.getElementById('display-block').style.display = 'flex';
+
+      function panggilItemSeterusnya() {
+        if (callQueue.length === 0) {
+          isProcessingQueue = false;
+          isAnnouncing = false;
+          if (isTv2 || benarkanTvPlay) {
+            hideCurrentCallLocally = lastTimestamp;
+            lastDataString = "";
+            if (latestServerData) updateDisplay(latestServerData);
+          } else if (lastFasaSolat === '' && (!benarkanTvPlay || playBGM)) {
+  playBGMPlayer();
+}
+          return;
+        }
+
+        var item = callQueue.shift();
+        lastTimestamp = item.timestamp;
+        paparKadPesakitDiSkrin(item);
+
+        var mulaTungguPaparan = function() {
+          var masaTunggu = (callQueue.length > 0) ? 2000 : Math.max(durasiMasaPaparan - 5000, 5000);
+          var elapsed = 0;
+          var iv = setInterval(function() {
+            elapsed += 500;
+            if ((callQueue.length > 0 && elapsed >= 2000) || elapsed >= masaTunggu) {
+              clearInterval(iv);
+              panggilItemSeterusnya();
+            }
+          }, 500);
+        };
+
+        if (lastFasaSolat === '') {
+          mainkanLocengMRT();
+          setTimeout(function() {
+            lepaskanSuaraAI(item.nama, item.bilik, mulaTungguPaparan);
+          }, 2600);
+        } else {
+          mulaTungguPaparan();
+        }
+      }
+
+      panggilItemSeterusnya();
+    }
+
+    function updateDisplay(data) {
+      if (!data) return;
+      latestServerData = data;
+
+      // Semak arahan Remote Refresh dari PC Staf
+      if (lastForceRefreshTs === null) {
+        lastForceRefreshTs = data.forceRefreshTs || '0';
+      } else if (data.forceRefreshTs && data.forceRefreshTs !== lastForceRefreshTs) {
+        lastForceRefreshTs = data.forceRefreshTs;
+        lakukanSoftRefreshTV();
+        return;
+      }
+
+      // Semak arahan Ujian Waktu Solat dari PC Staf
+      if (data.solatTest && data.solatTest.ts) {
+        if (lastSolatTestTs === 0) {
+          lastSolatTestTs = data.solatTest.ts;
+        } else if (data.solatTest.ts > lastSolatTestTs) {
+          lastSolatTestTs = data.solatTest.ts;
+          if (new Date().getTime() - data.solatTest.ts < 30000) {
+            jalankanUjianSolat(data.solatTest.jenis, data.solatTest.waktu);
+          }
+        }
+      }
+
+      var currentHour = new Date().getHours();
+      var modPilihan = isTv2 ? data.tv2_tvDisplayMode : data.tvDisplayMode;
+      var benarkanTvPlay = (modPilihan === 'tv') || (modPilihan === 'auto' && (currentHour >= 13 || currentHour < 7));
+
+      if (data.current && benarkanTvPlay && (new Date().getTime() - data.current.timestamp >= 180000)) {
+        if (!isTv2) { try { google.script.run.archiveCurrentCall(); } catch (e) {} }
+        data.history.unshift(data.current);
+        data.current = null;
+      }
+
+      // Cuci memori secara selamat setiap 60 minit tanpa lencongan window.top
+      if ((new Date().getTime() - appStartTime > 3600000) && !data.current && !isProcessingQueue) {
+        lakukanSoftRefreshTV();
+        return;
+      }
+
+      var currentStateString = JSON.stringify(data) + "_" + currentHour + "_" + lastFasaSolat;
+      if (currentStateString === lastDataString) return;
+      lastDataString = currentStateString;
+
+      var serverYtVol = parseInt(isTv2 ? data.tv2_ytVolume : data.ytVolume, 10);
+      if (!isNaN(serverYtVol) && normalVolume !== serverYtVol && !isAnnouncing && lastFasaSolat === '') {
+        normalVolume = serverYtVol;
+        setBGMVolume(normalVolume);
+        if (tvPlayerReady && ytTvPlayer) ytTvPlayer.setVolume(normalVolume);
+      }
+      var parsedAiVol = parseInt(isTv2 ? data.tv2_aiVolume : data.aiVolume, 10);
+      if (!isNaN(parsedAiVol)) aiVolume = parsedAiVol;
+
+      var aSubuh = document.getElementById('azan-subuh');
+      if (data.azanSubuhLink && aSubuh.src !== data.azanSubuhLink) aSubuh.src = data.azanSubuhLink;
+      var aNormal = document.getElementById('azan-normal');
+      if (data.azanNormalLink && aNormal.src !== data.azanNormalLink) aNormal.src = data.azanNormalLink;
+
+      if (data.zonKawasan && zonSolatSemasa !== data.zonKawasan) {
+        zonSolatSemasa = data.zonKawasan;
+        dapatkanDataSolatAwal(zonSolatSemasa);
+      }
+
+      var curr = data.current;
+      var locallyHidden = Boolean(curr && curr.timestamp === hideCurrentCallLocally);
+
+      // Kemas kini Sejarah Panggilan (Maksimum 4 kad besar pada TV supaya jelas dibaca dan tidak melimpah)
+      var historyHtml = "";
+      var paparanSejarah = [];
+      if (locallyHidden && curr) paparanSejarah.push({ item: curr, active: true });
+      if (data.history) {
+        for (var h = 0; h < data.history.length && paparanSejarah.length < 4; h++) {
+          paparanSejarah.push({ item: data.history[h], active: false });
+        }
+      }
+      for (var p = 0; p < paparanSejarah.length; p++) {
+        var obj = paparanSejarah[p].item;
+        var borderStyle = paparanSejarah[p].active ? ' style="border-left: 5px solid #10b981;"' : '';
+        historyHtml += '<div class="history-card"' + borderStyle + '><div class="h-name">' + obj.nama + '</div><div class="h-masa">MASA: ' + formatMasaPanggilan(obj.timestamp) + '</div><div class="h-room">' + formatBilikDisplay(obj.bilik) + '</div></div>';
+      }
+      document.getElementById('history-list').innerHTML = historyHtml;
+
+      // Konfigurasi TV / Slide & Muzik
+      var embedUrl = isTv2 ? data.tv2_tvEmbedUrl : data.tvEmbedUrl;
+      var slideDelay = 5, tickerSpeed = 360, callDelay = isTv2 ? 30 : 26, musicRule = 0;
+      if (embedUrl && embedUrl.indexOf("#cfg=") !== -1) {
+        var parts = embedUrl.split("#cfg=");
+        embedUrl = parts[0];
+        var cfg = parts[1].split(",");
+        slideDelay = parseInt(cfg[0], 10) || 5;
+        tickerSpeed = parseInt(cfg[1], 10) || 360;
+        if (cfg.length > 2) callDelay = parseInt(cfg[2], 10) || callDelay;
+        if (cfg.length > 4) musicRule = parseInt(cfg[4], 10) || 0;
+      }
+
+      var tracks = document.querySelectorAll('.ticker-track');
+      for (var t = 0; t < tracks.length; t++) {
+        if (tracks[t].style.animationDuration !== (tickerSpeed + "s")) {
+          tracks[t].style.animationDuration = tickerSpeed + "s";
+        }
+      }
+
+      var tvExtId = embedUrl ? extractVideoID(embedUrl, slideDelay * 1000) : null;
+      var isMultiIframe = Boolean(tvExtId && tvExtId.indexOf("MULTI_IFRAME:") === 0);
+      var isIframeOnly = Boolean(isMultiIframe || (tvExtId && tvExtId.indexOf("IFRAME:") === 0));
+      var rawTvUrl = null;
+
+      if (isMultiIframe) {
+        var urlsArray = tvExtId.substring(13).split("|||");
+        var str = urlsArray.join("|||");
+        if (lastMultiSlideRawStr !== str) {
+          lastMultiSlideRawStr = str;
+          currentMultiSlideIndex = 0;
+          if (multiSlideTimer) clearInterval(multiSlideTimer);
+          multiSlideTimer = setInterval(function() {
+            currentMultiSlideIndex = (currentMultiSlideIndex + 1) % urlsArray.length;
+            var ifr = document.getElementById('live-tv-iframe');
+            if (ifr && ifr.style.display !== 'none') {
+              ifr.src = 'about:blank';
+              setTimeout(function() { ifr.src = urlsArray[currentMultiSlideIndex]; }, 150);
+            }
+          }, 120000);
+        }
+        rawTvUrl = urlsArray[currentMultiSlideIndex];
+      } else {
+        rawTvUrl = isIframeOnly ? tvExtId.substring(7) : null;
+      }
+
+      var finalYtId = isIframeOnly ? null : tvExtId;
+      var playBGM = (musicRule === 1 || musicRule === 3) ? true : (musicRule === 2 ? false : isIframeOnly);
+      var muteTV = (musicRule === 3);
+      var durasiMasaPaparan = callDelay * 1000;
+
+      // Semak sama ada link muzik adalah Direct Audio Stream atau YouTube
+      var bgLink = isTv2 ? data.tv2_bgMusicLink : data.bgMusicLink;
+      isDirectAudioBgm = semakDirectAudio(bgLink);
+
+      // Hanya muatkan YouTube API jika benar-benar diperlukan (Jimat RAM jika guna radio terus!)
+      var perlukanYouTube = Boolean((!benarkanTvPlay && bgLink && !isDirectAudioBgm) || (benarkanTvPlay && (finalYtId || (playBGM && bgLink && !isDirectAudioBgm))));
+      if (perlukanYouTube) pastikanYouTubeDimuatkan();
+
+      if (bgLink) {
+        if (isDirectAudioBgm) {
+          var dPlayer = document.getElementById('direct-bgm-player');
+          if (dPlayer && currentDirectBgmUrl !== bgLink.trim()) {
+            currentDirectBgmUrl = bgLink.trim();
+            dPlayer.src = currentDirectBgmUrl;
+            dPlayer.load();
+          }
+          setBGMVolume(normalVolume);
+        } else if (isPlayerReady && ytPlayer) {
+          var newVidId = extractVideoID(bgLink);
+          if (newVidId && newVidId !== currentVideoId && newVidId.indexOf("IFRAME:") !== 0) {
+            currentVideoId = newVidId;
+            if (currentVideoId.indexOf("LIST:") === 0) {
+              var lp = currentVideoId.split(":");
+              ytPlayer.loadPlaylist({ list: lp[1], listType: 'playlist', index: parseInt(lp[2], 10) || 0 });
+              setTimeout(function() { ytPlayer.setLoop(true); }, 500);
+            } else {
+              ytPlayer.loadVideoById({ videoId: currentVideoId });
+            }
+            ytPlayer.setVolume(normalVolume);
+          }
+        }
+      }
+
+      var displayBlock = document.getElementById('display-block');
+      var tvContainer = document.getElementById('live-tv-container');
+      var ytPlayerDiv = document.getElementById('live-tv-player');
+      var currentIframe = document.getElementById('live-tv-iframe');
+
+      if (!curr || locallyHidden) {
+        if (isProcessingQueue || callQueue.length > 0) return;
+        document.getElementById('room-display-box').style.display = "none";
+
+        if (benarkanTvPlay && (finalYtId || rawTvUrl)) {
+          if (isIframeOnly) {
+            if (tvPlayerReady && ytTvPlayer) ytTvPlayer.pauseVideo();
+            ytPlayerDiv.style.display = 'none';
+            currentIframe.style.display = 'block';
+            if (currentIframe.src !== rawTvUrl) currentIframe.src = rawTvUrl;
+          } else {
+            currentIframe.style.display = 'none';
+            ytPlayerDiv.style.display = 'block';
+            if (tvPlayerReady && ytTvPlayer) {
+              if (currentTvId !== finalYtId) {
+                currentTvId = finalYtId;
+                if (currentTvId.indexOf("LIST:") === 0) {
+                  var tp = currentTvId.split(":");
+                  ytTvPlayer.loadPlaylist({ list: tp[1], listType: 'playlist', index: parseInt(tp[2], 10) || 0 });
+                  setTimeout(function() { ytTvPlayer.setLoop(true); }, 500);
+                } else {
+                  ytTvPlayer.loadVideoById({ videoId: currentTvId });
+                }
+              } else if (ytTvPlayer.getPlayerState() !== 1 && ytTvPlayer.getPlayerState() !== 3) {
+                ytTvPlayer.playVideo();
+              }
+              if (muteTV) ytTvPlayer.mute();
+              else { if (lastFasaSolat === '') ytTvPlayer.unMute(); ytTvPlayer.setVolume(normalVolume); }
+            }
+          }
+
+          displayBlock.style.display = 'none';
+          tvContainer.style.display = 'block';
+          if (playBGM) {
+            playBGMPlayer();
+          } else {
+            pauseBGMPlayer();
+          }
+        } else {
+          if (tvPlayerReady && ytTvPlayer) ytTvPlayer.pauseVideo();
+          currentIframe.style.display = 'none';
+          tvContainer.style.display = 'none';
+          displayBlock.style.display = 'flex';
+          document.getElementById('display-label').innerText = "PESAKIT SILA AMBIL PERHATIAN";
+          var nameWait = document.getElementById('display-name');
+          nameWait.innerText = "SILA TUNGGU PANGGILAN";
+          nameWait.style.fontSize = "10vh";
+          playBGMPlayer();
+        }
+        return;
+      }
+
+      // Kumpul semua panggilan baharu
+      var semuaPanggilan = [];
+      if (data.history && data.history.length > 0) {
+        for (var s = 0; s < data.history.length; s++) semuaPanggilan.push(data.history[s]);
+      }
+      if (curr) semuaPanggilan.push(curr);
+
+      if (lastQueuedTimestamp === 0) {
+        var maxTs = 0;
+        for (var m = 0; m < semuaPanggilan.length; m++) {
+          if (semuaPanggilan[m].timestamp > maxTs) maxTs = semuaPanggilan[m].timestamp;
+        }
+        lastQueuedTimestamp = maxTs;
+
+        if (curr && (new Date().getTime() - curr.timestamp < 20000)) {
+          callQueue.push(curr);
+          processCallQueue(benarkanTvPlay, playBGM, durasiMasaPaparan);
+        } else if (curr && !benarkanTvPlay) {
+          paparKadPesakitDiSkrin(curr);
+        }
+      } else {
+        var panggilanBaharu = [];
+        for (var b = 0; b < semuaPanggilan.length; b++) {
+          if (semuaPanggilan[b].timestamp > lastQueuedTimestamp) {
+            panggilanBaharu.push(semuaPanggilan[b]);
+          }
+        }
+        panggilanBaharu.sort(function(a, b2) { return a.timestamp - b2.timestamp; });
+
+        if (panggilanBaharu.length > 0) {
+          for (var q = 0; q < panggilanBaharu.length; q++) {
+            var cItem = panggilanBaharu[q];
+            var wujud = false;
+            for (var x = 0; x < callQueue.length; x++) {
+              if (callQueue[x].timestamp === cItem.timestamp) { wujud = true; break; }
+            }
+            if (!wujud) callQueue.push(cItem);
+            if (cItem.timestamp > lastQueuedTimestamp) lastQueuedTimestamp = cItem.timestamp;
+          }
+          processCallQueue(benarkanTvPlay, playBGM, durasiMasaPaparan);
+        }
+      }
+    }
+
+    // MULAKAN JAM & POLLING SERTA-MERTA TANPA MENUNGGU WINDOW.ONLOAD / YOUTUBE
+    (function mulaSistemSegera() {
+      kemaskiniJamDanKalendar();
+      setInterval(kemaskiniJamDanKalendar, 1000);
+      fetchCallData();
+      setTimeout(muatkanAsetSuara, 1000);
+
+      // Tutup paparan Selamat Datang selepas 2 saat
+      setTimeout(function() {
+        var ov = document.getElementById('startup-overlay');
+        if (ov && ov.style.display !== 'none') {
+          ov.style.display = 'none';
+          initAudio();
+        }
+      }, 2000);
+
+      // Ping Dashboard (Dihadkan setiap 15 minit supaya server tidak sesak)
+      setTimeout(function() {
+        try {
+          google.script.run.rekodDanPingDashboard("Klinik Kesihatan Berek - Sistem Panggilan Pesakit", true);
+          setInterval(function() {
+            try { google.script.run.rekodDanPingDashboard("Klinik Kesihatan Berek - Sistem Panggilan Pesakit", false); } catch (e) {}
+          }, 900000);
+        } catch (e) {}
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>
