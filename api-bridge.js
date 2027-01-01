@@ -1,4 +1,3 @@
-const APP_VERSION = 'v93';
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyegiOhhk_wqbvn6d-AmKuCJ97VuZCrQkVwe1G0Cc3l3lSB0b5mZadKN91DhOSxsA68/exec';
 
 // =========================================================================
@@ -46,29 +45,12 @@ const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyegiOhhk_wqbvn6d-A
 })();
 
 // =========================================================================
-// 2. AUTO-KEMASKINI VERSI & MASA DEPLOY DI SEMUA SKRIN
+// 2. TARIK VERSI & TARIKH KEMASKINI MANUAL DARI GAS (CODE.GS)
 // =========================================================================
 (function() {
-  function formatTarikhKemaskini(d) {
-    var bulan = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-    var hari = d.getDate();
-    var bln = bulan[d.getMonth()];
-    var thn = d.getFullYear();
-    var jam = d.getHours();
-    var min = d.getMinutes();
-    var ampm = jam >= 12 ? 'PM' : 'AM';
-    jam = jam % 12;
-    jam = jam ? jam : 12;
-    var jamStr = jam < 10 ? '0' + jam : '' + jam;
-    var minStr = min < 10 ? '0' + min : '' + min;
-    return hari + ' ' + bln + ' ' + thn + ' (' + jamStr + ':' + minStr + ' ' + ampm + ')';
-  }
-
-  function paparInfoVersi() {
-    var d = new Date(document.lastModified);
-    if (isNaN(d.getTime())) d = new Date();
-
-    var teksVersi = APP_VERSION + ' • Kemaskini: ' + formatTarikhKemaskini(d);
+  function lukisFooter(info) {
+    if (!info || !info.version) return;
+    var teksVersi = info.version + ' • Kemaskini: ' + (info.updated || '-');
     var htmlFooter = '<span style="text-transform:none;">DEVELOPED BY DZULHILMI.KAMARULZAMAN (RPh 14461)</span><br>'
       + '<span style="display:inline-block; margin-top:3px; font-weight:700; opacity:0.85; text-transform:none; letter-spacing:0.4px;">'
       + teksVersi + '</span>';
@@ -84,9 +66,29 @@ const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyegiOhhk_wqbvn6d-A
     }
   }
 
+  function muatInfoVersiDariGAS() {
+    // Papar versi terakhir dari cache dahulu supaya nampak serta-merta
+    try {
+      var cached = localStorage.getItem('kkberek_app_version');
+      if (cached) lukisFooter(JSON.parse(cached));
+    } catch (e) {}
+
+    // Tarik versi terbaharu secara langsung dari Code.gs
+    try {
+      google.script.run
+        .withSuccessHandler(function(info) {
+          if (info && info.version) {
+            lukisFooter(info);
+            try { localStorage.setItem('kkberek_app_version', JSON.stringify(info)); } catch (e) {}
+          }
+        })
+        .getAppVersion();
+    } catch (e) {}
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', paparInfoVersi);
+    document.addEventListener('DOMContentLoaded', muatInfoVersiDariGAS);
   } else {
-    paparInfoVersi();
+    muatInfoVersiDariGAS();
   }
 })();
