@@ -1,3 +1,6 @@
+// Pilihan: ubah nombor ini jika mahu semak sama ada GitHub Pages sudah siap rebuild (biarkan "" jika mahu guna versi GAS sahaja)
+var VERSI_UI_GITHUB = "";
+
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyegiOhhk_wqbvn6d-AmKuCJ97VuZCrQkVwe1G0Cc3l3lSB0b5mZadKN91DhOSxsA68/exec';
 
 // =========================================================================
@@ -45,50 +48,41 @@ const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyegiOhhk_wqbvn6d-A
 })();
 
 // =========================================================================
-// 2. TARIK VERSI & TARIKH KEMASKINI MANUAL DARI GAS (CODE.GS)
+// 2. MUAT VERSI SISTEM (GAS + PILIHAN TAG UI GITHUB)
 // =========================================================================
-(function() {
-  function lukisFooter(info) {
-    if (!info || !info.version) return;
-    var teksVersi = info.version + ' • Kemaskini: ' + (info.updated || '-');
-    var htmlFooter = '<span style="text-transform:none;">DEVELOPED BY DZULHILMI.KAMARULZAMAN (RPh 14461)</span><br>'
-      + '<span style="display:inline-block; margin-top:3px; font-weight:700; opacity:0.85; text-transform:none; letter-spacing:0.4px;">'
-      + teksVersi + '</span>';
-
-    var footers = document.querySelectorAll('.login-footer, .portal-footer, .watermark-footer');
-    for (var i = 0; i < footers.length; i++) {
-      footers[i].innerHTML = htmlFooter;
-    }
-
-    var tvBadge = document.querySelector('.version-badge');
-    if (tvBadge) {
-      tvBadge.innerText = teksVersi + ' • KK BEREK';
-    }
+function muatVersiSistem() {
+  // Jika halaman belum ada elemen .versi-sistem-badge, wujudkan automatik di bawah footer sedia ada
+  if (document.querySelectorAll('.versi-sistem-badge').length === 0) {
+    document.querySelectorAll('.login-footer, .portal-footer, .watermark-footer').forEach(function(ft) {
+      var badgeWrap = document.createElement('div');
+      badgeWrap.className = 'versi-sistem-badge';
+      badgeWrap.style.marginTop = '8px';
+      badgeWrap.style.textTransform = 'none';
+      badgeWrap.style.letterSpacing = '0.3px';
+      ft.appendChild(badgeWrap);
+    });
   }
 
-  function muatInfoVersiDariGAS() {
-    // Papar versi terakhir dari cache dahulu supaya nampak serta-merta
-    try {
-      var cached = localStorage.getItem('kkberek_app_version');
-      if (cached) lukisFooter(JSON.parse(cached));
-    } catch (e) {}
+  google.script.run
+    .withSuccessHandler(function(info) {
+      if (!info) return;
+      var tagUI = VERSI_UI_GITHUB ? (" • " + VERSI_UI_GITHUB) : "";
+      var teks = "⚙️ " + (info.versi || "-") + tagUI + " • Kemas kini: " + (info.tarikh || "-");
 
-    // Tarik versi terbaharu secara langsung dari Code.gs
-    try {
-      google.script.run
-        .withSuccessHandler(function(info) {
-          if (info && info.version) {
-            lukisFooter(info);
-            try { localStorage.setItem('kkberek_app_version', JSON.stringify(info)); } catch (e) {}
-          }
-        })
-        .getAppVersion();
-    } catch (e) {}
-  }
+      document.querySelectorAll('.versi-sistem-badge').forEach(function(el) {
+        el.innerHTML = '<span style="background: rgba(255,255,255,0.85); border: 1px solid #cbd5e1; padding: 3px 10px; border-radius: 20px; display: inline-block; color: #475569; font-size: 11px; font-weight: 700;">' + teks + '</span>';
+      });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', muatInfoVersiDariGAS);
-  } else {
-    muatInfoVersiDariGAS();
-  }
-})();
+      var tvBadge = document.querySelector('.version-badge');
+      if (tvBadge) {
+        tvBadge.innerText = teks + ' • KK BEREK';
+      }
+    })
+    .dapatkanVersiSistem();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', muatVersiSistem);
+} else {
+  muatVersiSistem();
+}
